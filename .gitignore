@@ -1,0 +1,6 @@
+# data from the Kaggle export: not redistributed (see README)
+data/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

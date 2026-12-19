@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Left of whom? · egocentric vs exocentric spatial relations</title>
+<meta name="description" content="Interactive demo: the same scene gives two answers, depending on whose point of view you take.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Research internship · LIPADE, Université Paris Cité · 2025</p>
+    <h1>Left of <em>whom</em>?</h1>
+    <p class="lead">"The man to the left of the woman." Left for the photographer, or left for the woman?
+      If she faces the camera, the two answers are opposite. This demo shows a model that gives
+      <span class="tag ego">the camera's answer</span> and <span class="tag exo">the person's answer</span>
+      from a single photo.</p>
+    <nav class="links">
+      <a href="https://github.com/memedanslortie/left-of-whom">Code &amp; write-up on GitHub</a>
+      <a href="#play">Turn B around ↓</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="scenes" aria-labelledby="scenes-title">
+    <h2 id="scenes-title"><span class="num">1</span> Real photos from the test set</h2>
+    <p class="intro">Two people, A and B. Is A to the <b>left</b>, <b>right</b>, <b>in front of</b> or <b>behind</b> B?
+      Photos from COCO, relations annotated in ESCRIME, none of them seen during training.</p>
+
+    <div class="scene-layout">
+      <figure class="card photo-card">
+        <div class="toolbar" role="group" aria-label="Image layer">
+          <button class="seg active" data-layer="photo">Photo</button>
+          <button class="seg" data-layer="zoe">Depth · ZoeDepth</button>
+          <button class="seg" data-layer="marigold">Depth · Marigold</button>
+          <span class="spacer"></span>
+          <button id="swap" class="ghost" title="Ask the question the other way round">Swap A and B ⇄</button>
+        </div>
+        <canvas id="photo" aria-label="Photo with the two people outlined"></canvas>
+        <figcaption id="caption" class="muted"></figcaption>
+      </figure>
+
+      <figure class="card top-card">
+        <h3>Seen from above</h3>
+        <svg id="top" viewBox="0 0 320 300" role="img" aria-label="Top-down view of the two people and the camera"></svg>
+        <figcaption class="muted">Positions back-projected from ZoeDepth; the nose shows which way each person faces
+          (body orientation, MEBOW annotations).</figcaption>
+      </figure>
+    </div>
+
+    <div class="answers">
+      <div class="card answer" id="ans-ego"></div>
+      <div class="card answer" id="ans-exo"></div>
+    </div>
+
+    <div class="thumbs" id="thumbs" role="list" aria-label="Choose a scene"></div>
+  </section>
+
+  <section id="play" aria-labelledby="play-title">
+    <h2 id="play-title"><span class="num">2</span> Turn B around</h2>
+    <p class="intro">A map seen from above, the camera at the bottom. Drag <b>A</b> anywhere, drag around <b>B</b> to turn
+      them. Each colour band is where the model would answer that word. The camera's map stays put when B turns;
+      B's map turns with B.</p>
+    <div class="card play-card">
+      <div class="maps">
+        <div class="map">
+          <div class="map-title"><span class="swatch ego"></span>From the camera</div>
+          <canvas id="map-ego" width="840" height="620" aria-label="Camera's answer for every position of A"></canvas>
+          <p class="readout" id="read-ego"></p>
+        </div>
+        <div class="map">
+          <div class="map-title"><span class="swatch exo"></span>From B's point of view</div>
+          <canvas id="map-exo" width="840" height="620" aria-label="B's answer for every position of A"></canvas>
+          <p class="readout" id="read-exo"></p>
+        </div>
+      </div>
+      <div class="controls">
+        <label>B faces <input type="range" id="thetaB" min="0" max="355" step="5" value="180"> <output id="thetaB-out">180°</output></label>
+        <label>A faces <input type="range" id="thetaA" min="0" max="355" step="5" value="180"> <output id="thetaA-out">180°</output></label>
+        <button class="ghost" id="spin">▶ Spin B</button>
+      </div>
+      <p class="muted small">0° = back to the camera, 180° = facing the camera. The model here is a small network
+        (2 × 16 neurons) that only sees the offset between A and B and the two orientations; it gets
+        <span id="demo-acc"></span> of the test relations right. Units are those of the project's pseudo-3D frame.</p>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="how-title">
+    <h2 id="how-title"><span class="num">3</span> How it works, in one breath</h2>
+    <ol class="steps">
+      <li><b>Masks</b> of the two people (COCO) and a <b>metric depth map</b> (ZoeDepth) give each person a position in 3D.</li>
+      <li><b>Body orientation</b> (MEBOW) says which way each person faces.</li>
+      <li>39 geometric features + the direction word go into a small Transformer with two heads:
+        <span class="tag ego">true for the camera?</span> and <span class="tag exo">true for B?</span></li>
+      <li>On held-out photos: 86 % right for the camera, 77 % for B (chance: 25 %). Take the orientation away
+        from a model and its answer for B falls to 47 %; the camera's answer does not move.</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="wrap muted small">
+  <p>Data: <a href="https://github.com/Logan-wilson/ESCRIME">ESCRIME</a> (Ego/exo Spatial Relations in Images, L. Servant) ·
+    images from <a href="https://cocodataset.org">COCO</a>, used under its terms · captions from RefCOCO+ ·
+    orientations from MEBOW (Wu et al., CVPR 2020) · depth from ZoeDepth (Bhat et al., 2023) and Marigold (Ke et al., CVPR 2024).</p>
+  <p>Built by Auguste Calmanovic-Plescoff · <a href="https://github.com/memedanslortie/left-of-whom">source</a></p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
